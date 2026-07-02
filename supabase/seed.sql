@@ -41,7 +41,8 @@ values
   ('00000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000009', 'authenticated', 'authenticated', 'isabel@vertexrobotics.io', crypt('Password123!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"role":"employer","full_name":"Isabel Rocha"}', false, '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000010', 'authenticated', 'authenticated', 'jack@nimbuscloud.io', crypt('Password123!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"role":"employer","full_name":"Jack Nguyen"}', false, '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000011', 'authenticated', 'authenticated', 'karen@stanford.edu', crypt('Password123!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"role":"school_admin","full_name":"Karen Wu"}', false, '', '', '', ''),
-  ('00000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000012', 'authenticated', 'authenticated', 'priya@recruit.app', crypt('Password123!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"role":"platform_admin","full_name":"Priya Sharma"}', false, '', '', '', '');
+  ('00000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000012', 'authenticated', 'authenticated', 'priya@recruit.app', crypt('Password123!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"role":"platform_admin","full_name":"Priya Sharma"}', false, '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '20000000-0000-0000-0000-000000000013', 'authenticated', 'authenticated', 'system@recruit.app', crypt('Password123!', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"role":"platform_admin","full_name":"Recruit System"}', false, '', '', '', '');
 
 insert into public.profiles (id, email, role, full_name, headline, bio, location, account_status, subscription_status, trial_ends_at)
 values
@@ -56,7 +57,8 @@ values
   ('20000000-0000-0000-0000-000000000009', 'isabel@vertexrobotics.io', 'employer', 'Isabel Rocha', 'VP Engineering @ Vertex Robotics', 'Leading the robotics software team at Vertex.', 'Pittsburgh, PA', 'active', 'free', null),
   ('20000000-0000-0000-0000-000000000010', 'jack@nimbuscloud.io', 'employer', 'Jack Nguyen', 'Technical Recruiter @ Nimbus Cloud', 'Sourcing backend and SRE talent.', 'San Francisco, CA', 'active', 'active', null),
   ('20000000-0000-0000-0000-000000000011', 'karen@stanford.edu', 'school_admin', 'Karen Wu', 'Career Services @ Stanford University', 'Managing employer partnerships for Stanford students.', 'Stanford, CA', 'active', 'free', null),
-  ('20000000-0000-0000-0000-000000000012', 'priya@recruit.app', 'platform_admin', 'Priya Sharma', 'Trust & Safety @ Recruit', 'Keeping the platform healthy.', 'Remote', 'active', 'free', null);
+  ('20000000-0000-0000-0000-000000000012', 'priya@recruit.app', 'platform_admin', 'Priya Sharma', 'Trust & Safety @ Recruit', 'Keeping the platform healthy.', 'Remote', 'active', 'free', null),
+  ('20000000-0000-0000-0000-000000000013', 'system@recruit.app', 'platform_admin', 'Recruit System', 'Automated moderation actor', 'System account for automated moderation actions. Not a human.', 'Cloud', 'active', 'free', null);
 
 alter table auth.users enable trigger on_auth_user_created;
 
@@ -326,5 +328,49 @@ insert into public.feature_usage (profile_id, feature_key, count, period_start)
 values
   ('20000000-0000-0000-0000-000000000001', 'applications_this_month', 2, date_trunc('month', now())::date),
   ('20000000-0000-0000-0000-000000000002', 'applications_this_month', 1, date_trunc('month', now())::date);
+
+-- ----------------------------------------------------------------------------
+-- App-layer demo data (migration 0015 tables + enriched job fields)
+-- ----------------------------------------------------------------------------
+update public.jobs set work_mode = 'remote'
+  where id in ('40000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000008');
+update public.jobs set work_mode = 'hybrid'
+  where id in ('40000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000005');
+update public.jobs set qualifications = '3+ years with Go or a systems language; production Postgres experience; Kubernetes familiarity a plus.'
+  where id = '40000000-0000-0000-0000-000000000001';
+update public.jobs set qualifications = 'Strong SQL; experience building dashboards (Looker/Tableau/Metabase); statistics coursework.'
+  where id = '40000000-0000-0000-0000-000000000004';
+update public.jobs set qualifications = 'Embedded C/C++, RTOS experience, comfort reading schematics.'
+  where id = '40000000-0000-0000-0000-000000000008';
+
+insert into public.work_experiences (candidate_id, company_name, title, location, start_date, end_date, is_current, description)
+values
+  ('20000000-0000-0000-0000-000000000001', 'Streamline Data', 'Backend Engineering Intern', 'San Francisco, CA', '2025-06-01', '2025-09-01', false, 'Built a Kafka-backed event ingestion pipeline handling 50k events/min.'),
+  ('20000000-0000-0000-0000-000000000001', 'Stanford CS Dept', 'Teaching Assistant, CS161', 'Stanford, CA', '2025-09-15', null, true, 'TA for algorithms; run sections of 40 students.'),
+  ('20000000-0000-0000-0000-000000000002', 'Berkeley SRE Club', 'President', 'Berkeley, CA', '2025-01-01', null, true, 'Organize on-call simulation workshops and infra talks.'),
+  ('20000000-0000-0000-0000-000000000004', 'SkyLift Drones', 'Robotics Intern', 'Atlanta, GA', '2024-05-01', '2024-08-15', false, 'Shipped waypoint navigation for a delivery drone prototype.'),
+  ('20000000-0000-0000-0000-000000000005', 'Michigan Analytics Lab', 'Research Assistant', 'Ann Arbor, MI', '2023-09-01', '2024-05-01', false, 'Cleaned and modeled longitudinal survey data in Python/pandas.'),
+  ('20000000-0000-0000-0000-000000000006', 'VoltEdge Systems', 'Junior Firmware Engineer', 'Oakland, CA', '2024-07-01', null, true, 'Own sensor-module firmware in C on FreeRTOS.');
+
+insert into public.saved_searches (profile_id, name, query, filters, alerts_enabled)
+values
+  ('20000000-0000-0000-0000-000000000001', 'Backend roles in SF', 'backend engineer', '{"location": "San Francisco"}', true),
+  ('20000000-0000-0000-0000-000000000002', 'SRE internships', 'site reliability', '{"employment_type": "internship"}', true),
+  ('20000000-0000-0000-0000-000000000005', 'Remote data jobs', 'data analyst', '{"work_mode": "remote"}', false);
+
+insert into public.skill_endorsements (candidate_id, skill_id, endorser_id)
+values
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002'),
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000007'),
+  ('20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002'),
+  ('20000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000001'),
+  ('20000000-0000-0000-0000-000000000006', '50000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000005');
+
+insert into public.profile_views (viewer_id, viewed_id, viewed_at)
+values
+  ('20000000-0000-0000-0000-000000000007', '20000000-0000-0000-0000-000000000001', now() - interval '2 days'),
+  ('20000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000001', now() - interval '1 day'),
+  ('20000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000002', now() - interval '3 days'),
+  ('20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', now() - interval '6 hours');
 
 commit;

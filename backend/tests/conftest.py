@@ -1,0 +1,45 @@
+import os
+import subprocess
+from pathlib import Path
+
+import httpx
+import pytest
+import pytest_asyncio
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Must be set before app modules import Settings.
+os.environ["RECRUIT_DATABASE_URL"] = "postgresql://recruit_app:recruit_app@127.0.0.1:5432/recruit_test"
+os.environ["RECRUIT_BACKGROUND_JOBS_ENABLED"] = "false"
+os.environ["RECRUIT_CACHE_ENABLED"] = "false"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def database():
+    """Fresh schema + seed for every test session."""
+    subprocess.run(
+        ["bash", str(REPO_ROOT / "scripts" / "setup_db.sh"), "recruit_test", "--seed"],
+        check=True, capture_output=True,
+    )
+
+
+@pytest_asyncio.fixture()
+async def client():
+    from app import db
+    from app.main import app
+
+    await db.init_pool()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+    await db.close_pool()
+
+
+SEED_PASSWORD = "Password123!"
+
+
+async def login(client: httpx.AsyncClient, email: str, password: str = SEED_PASSWORD) -> dict:
+    r = await client.post("/api/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    token = r.json()["access_token"]
+    return {"authorization": f"Bearer {token}"}
