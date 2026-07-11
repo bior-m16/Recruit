@@ -2,6 +2,11 @@
 // on a 401, and normalizes errors. 402 responses carry upgrade_required info
 // that the UI surfaces as an upgrade prompt.
 
+// Backend base URL. Empty in local dev (Vite proxies /api and /ws to
+// localhost:8000). In production set VITE_API_BASE to the deployed backend,
+// e.g. https://recruit-backend.up.railway.app (no trailing slash).
+export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
+
 let onUpgradeRequired = null;
 export function setUpgradeHandler(fn) { onUpgradeRequired = fn; }
 
@@ -17,7 +22,7 @@ export function clearTokens() { localStorage.removeItem('recruit_tokens'); }
 async function tryRefresh() {
   const { refresh_token } = getTokens();
   if (!refresh_token) return false;
-  const r = await fetch('/api/auth/refresh', {
+  const r = await fetch(`${API_BASE}/api/auth/refresh`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ refresh_token }),
@@ -42,7 +47,7 @@ export async function api(path, { method = 'GET', body, formData, retry = true }
   if (access_token) headers.authorization = `Bearer ${access_token}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
 
-  const res = await fetch(path, {
+  const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers,
     body: formData || (body !== undefined ? JSON.stringify(body) : undefined),
@@ -70,7 +75,7 @@ export const put = (path, body) => api(path, { method: 'PUT', body });
 export const del = (path) => api(path, { method: 'DELETE' });
 
 export function fileUrl(key) {
-  return key ? (key.startsWith('http') ? key : `/api/files/${key}`) : null;
+  return key ? (key.startsWith('http') ? key : `${API_BASE}/api/files/${key}`) : null;
 }
 
 export async function uploadFile(path, file) {
@@ -82,7 +87,7 @@ export async function uploadFile(path, file) {
 // Authenticated file fetch (resumes) -> object URL for viewing/downloading.
 export async function fetchFileBlob(key) {
   const { access_token } = getTokens();
-  const res = await fetch(`/api/files/${key}`, {
+  const res = await fetch(`${API_BASE}/api/files/${key}`, {
     headers: access_token ? { authorization: `Bearer ${access_token}` } : {},
   });
   if (!res.ok) throw new ApiError(res.status, 'Could not load file');

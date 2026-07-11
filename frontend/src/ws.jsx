@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { getTokens } from './api.js';
+import { API_BASE, getTokens } from './api.js';
 import { useAuth } from './auth.jsx';
 
 // One WebSocket for the whole app (messages, read receipts, typing,
@@ -21,8 +21,12 @@ export function WsProvider({ children }) {
     function connect() {
       const { access_token } = getTokens();
       if (!access_token || closed) return;
-      const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-      const ws = new WebSocket(`${proto}://${window.location.host}/ws?token=${access_token}`);
+      // Same-origin in dev (Vite proxies /ws); cross-origin to the deployed
+      // backend when VITE_API_BASE is set.
+      const wsBase = API_BASE
+        ? API_BASE.replace(/^http/, 'ws')
+        : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`;
+      const ws = new WebSocket(`${wsBase}/ws?token=${access_token}`);
       wsRef.current = ws;
       ws.onopen = () => { retryMs = 1000; };
       ws.onmessage = (evt) => {

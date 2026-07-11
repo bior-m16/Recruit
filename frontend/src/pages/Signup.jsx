@@ -3,6 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { post } from '../api.js';
 import { Logo } from '../components.jsx';
 
+// Beta operator contact for data questions/deletion requests — update if you
+// want a different address shown to testers.
+const BETA_CONTACT_EMAIL = 'biorabrahamkuir@gmail.com';
+
 const ROLES = [
   { key: 'candidate', label: 'Job seeker', hint: 'Students, grads, and career-changers looking for roles' },
   { key: 'employer', label: 'Employer', hint: 'Post jobs and hire talent for your company' },
@@ -95,6 +99,18 @@ export default function Signup() {
             <p className="form-hint">At least 8 characters.</p>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="small" style={{
+            background: 'var(--gray-100)', borderRadius: 8, padding: '10px 12px',
+            color: 'var(--gray-700)', marginBottom: 14,
+          }}>
+            <strong>Heads up — Recruit is an early beta.</strong> The data you add
+            (profile, résumé, applications, messages) is used only to run the product and is
+            never shared with or sold to third parties. Expect occasional rough edges. You can
+            request deletion of your account and all your data at any time by emailing{' '}
+            <a href={`mailto:${BETA_CONTACT_EMAIL}`} className="strong" style={{ color: 'var(--red)' }}>
+              {BETA_CONTACT_EMAIL}
+            </a>. Creating an account means you're okay with this.
+          </div>
           <button className="btn" style={{ width: '100%' }} disabled={busy}>
             {busy ? 'Creating account…' : 'Create account'}
           </button>

@@ -69,9 +69,11 @@ async def signup(body: SignupIn):
             "insert into public.candidate_profiles (id) values ($1) on conflict do nothing", user_id
         )
 
-    verify_url = f"{s.frontend_origin}/verify-email?token={token}"
-    emails.send(body.email, "Verify your Recruit account",
-                f"Welcome to Recruit! Confirm your email: {verify_url}", category="verification")
+    verify_url = f"{s.primary_frontend_origin}/verify-email?token={token}"
+    await emails.send(
+        body.email, "Verify your Recruit account",
+        f"Welcome to Recruit! Confirm your email to activate your account: {verify_url}",
+        category="verification")
 
     resp = {"id": str(user_id), "message": "Check your email to verify your account"}
     if s.dev_mode:

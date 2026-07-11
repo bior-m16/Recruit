@@ -31,8 +31,15 @@ async def _periodic(interval_seconds: int, job, name: str):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.init_pool()
     s = get_settings()
+    # Fail safely: never come up in production wearing the dev signing key.
+    from .config import DEV_JWT_SECRET
+    if not s.dev_mode and s.jwt_secret == DEV_JWT_SECRET:
+        raise RuntimeError(
+            "RECRUIT_JWT_SECRET is still the dev default. Set a strong secret "
+            "(e.g. `openssl rand -hex 32`) before running with dev mode off."
+        )
+    await db.init_pool()
     tasks = []
     if s.background_jobs_enabled:
         tasks = [
@@ -56,7 +63,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[get_settings().frontend_origin],
+    allow_origins=get_settings().cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

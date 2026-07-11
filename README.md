@@ -20,7 +20,8 @@ Prereqs: Python 3.11+, Node 18+, PostgreSQL 14+ (a local cluster where
 # 2. Backend (http://localhost:8000, API docs at /docs)
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn app.main:app --reload --port 8000
+cp .env.example .env            # then set RECRUIT_DEV_MODE=true for local dev
+RECRUIT_DEV_MODE=true .venv/bin/uvicorn app.main:app --reload --port 8000
 
 # 3. Frontend (http://localhost:5173, proxies /api and /ws to the backend)
 cd frontend
@@ -62,7 +63,9 @@ All backend settings live in `backend/app/config.py` and are overridable via env
 | `RECRUIT_FREE_APPLICATIONS_PER_MONTH` | 10 | Free-tier cap |
 | `RECRUIT_FREE_SAVED_SEARCHES` | 3 | Free-tier cap |
 | `RECRUIT_FREE_ACTIVE_JOB_POSTINGS` | 2 | Free-tier cap per company |
-| `RECRUIT_DEV_MODE` | `true` | Exposes email-verification tokens + `/api/dev/outbox` |
+| `RECRUIT_DEV_MODE` | `false` | `true` exposes email-verification tokens + `/api/dev/outbox`; set it for local dev, never in production |
+| `RESEND_API_KEY` | *(empty)* | Real email delivery via Resend; empty = outbox-only (admin-readable at `/api/admin/outbox`) |
+| `EMAIL_FROM` | `Recruit <onboarding@resend.dev>` | Sender address (must be Resend-verified for real recipients) |
 | `RECRUIT_BACKGROUND_JOBS_ENABLED` | `true` | Digest + saved-search alert loops |
 
 ## Architecture
@@ -169,11 +172,14 @@ Documented per the "tell me what you simplified" rule:
 - `docs/DENORMALIZATION_NOTES.md` — every cached/denormalized field and why
 - `docs/ASSUMPTIONS.md` — judgment calls where the spec was ambiguous
 
-## Production notes
+## Deployment
 
-- Point `RECRUIT_DATABASE_URL` at a real Supabase project's Postgres (service role); the
-  migrations apply as-is via `supabase db push`, and the storage keys already match the
-  bucket layout in migration `0014`.
-- Set a strong `RECRUIT_JWT_SECRET`, `RECRUIT_DEV_MODE=false`, real SMTP in
-  `services/emails.py`, and run behind HTTPS (`wss://` upgrades automatically).
+See **`docs/DEPLOYMENT.md`** for the full closed-beta deployment guide: Supabase (pooler
+connection string), Railway backend (Dockerfile included), Vercel frontend
+(`VITE_API_BASE`), Resend email setup, and the pre-launch checklist. Highlights:
+
+- The app **refuses to start** in non-dev mode with the default JWT secret — set
+  `RECRUIT_JWT_SECRET` to a strong random value.
+- Emails deliver via Resend when `RESEND_API_KEY` is set; otherwise they're admin-readable
+  at `/api/admin/outbox` (beta-only workaround).
 - `npm run build` produces the static frontend (`frontend/dist/`) for any static host/CDN.

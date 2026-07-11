@@ -280,6 +280,22 @@ async def moderation_log(limit: int = 50, admin: dict = Depends(require_admin)):
     return db.rows_to_dicts(rows)
 
 
+# --- email outbox (closed-beta support tool) --------------------------------------
+
+@router.get("/outbox")
+async def admin_outbox(limit: int = 50, admin: dict = Depends(require_admin)):
+    """Recent emails the app sent (or recorded, when no email provider is
+    configured), including delivery status. Lets the beta operator retrieve
+    verification links by hand if delivery fails. Admin-auth only -- unlike
+    /api/dev/outbox this is intentionally available in production.
+
+    Note: in-memory, so it resets on restart and only reflects this instance.
+    Fine for a single-instance closed beta; remove or persist it for a
+    public launch."""
+    from ..services import emails
+    return emails.outbox(min(limit, 200))
+
+
 # --- settings -------------------------------------------------------------------
 
 @router.get("/settings")

@@ -25,6 +25,10 @@ async def init_pool() -> asyncpg.Pool:
             min_size=2,
             max_size=10,
             init=_init_connection,
+            # Supabase's connection pooler (PgBouncer) breaks asyncpg's
+            # prepared-statement cache in transaction mode; disabling the
+            # cache makes both pooler modes (and direct connections) work.
+            statement_cache_size=0,
         )
     return _pool
 

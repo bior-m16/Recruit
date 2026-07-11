@@ -1,15 +1,19 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings
+
+DEV_JWT_SECRET = "dev-secret-change-me"
 
 
 class Settings(BaseSettings):
     """App configuration. Every value can be overridden via environment
     variables (or backend/.env); defaults target the local dev setup created
-    by scripts/setup_db.sh."""
+    by scripts/setup_db.sh. See backend/.env.example for the full list."""
 
     database_url: str = "postgresql://recruit_app:recruit_app@127.0.0.1:5432/recruit_dev"
-    jwt_secret: str = "dev-secret-change-me"
+    # Refused at startup when dev_mode is off -- see main.py lifespan guard.
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     refresh_token_days: int = 14
@@ -18,7 +22,23 @@ class Settings(BaseSettings):
     cache_enabled: bool = True
 
     upload_dir: str = "uploads"
+    # Comma-separated list of allowed browser origins (CORS) -- also used to
+    # build email links (the first entry). In production set this to the real
+    # deployed frontend URL(s), e.g. "https://recruit.vercel.app".
     frontend_origin: str = "http://localhost:5173"
+
+    # Email delivery. When resend_api_key is set, emails go out via Resend;
+    # when empty, they only land in the in-memory outbox (visible to platform
+    # admins at /api/admin/outbox). Accepts plain RESEND_API_KEY as well as
+    # the RECRUIT_-prefixed name so an existing .env works unchanged.
+    resend_api_key: str = Field(
+        "", validation_alias=AliasChoices("RESEND_API_KEY", "RECRUIT_RESEND_API_KEY"))
+    # Sender must be a Resend-verified domain; onboarding@resend.dev works
+    # out of the box for testing (delivers only to your own Resend account
+    # email until a domain is verified).
+    email_from: str = Field(
+        "Recruit <onboarding@resend.dev>",
+        validation_alias=AliasChoices("EMAIL_FROM", "RECRUIT_EMAIL_FROM"))
 
     # Monetization knobs (see MONETIZATION docs)
     trial_days: int = 3
@@ -34,9 +54,19 @@ class Settings(BaseSettings):
     free_digest_min_gap_seconds: int = 7 * 24 * 3600  # weekly tier
 
     background_jobs_enabled: bool = True
-    dev_mode: bool = True  # exposes email-verification links in API responses
+    # Dev conveniences: /api/dev/* routes and email-verification tokens in
+    # API responses. OFF unless explicitly enabled -- never set in production.
+    dev_mode: bool = False
 
-    model_config = {"env_file": ".env", "env_prefix": "RECRUIT_"}
+    model_config = {"env_file": ".env", "env_prefix": "RECRUIT_", "populate_by_name": True}
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.frontend_origin.split(",") if o.strip()]
+
+    @property
+    def primary_frontend_origin(self) -> str:
+        return self.cors_origins[0] if self.cors_origins else "http://localhost:5173"
 
 
 @lru_cache

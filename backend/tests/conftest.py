@@ -12,6 +12,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 os.environ["RECRUIT_DATABASE_URL"] = "postgresql://recruit_app:recruit_app@127.0.0.1:5432/recruit_test"
 os.environ["RECRUIT_BACKGROUND_JOBS_ENABLED"] = "false"
 os.environ["RECRUIT_CACHE_ENABLED"] = "false"
+# dev_mode now defaults to False; tests rely on dev verification tokens.
+os.environ["RECRUIT_DEV_MODE"] = "true"
+# Ensure a developer's real key in backend/.env can't make tests send email.
+os.environ["RESEND_API_KEY"] = ""
+os.environ["RECRUIT_RESEND_API_KEY"] = ""
 
 
 @pytest.fixture(scope="session", autouse=True)
