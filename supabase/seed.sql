@@ -62,6 +62,10 @@ values
 
 set session_replication_role = default;
 
+-- Replica mode above also skipped the profiles search_vector trigger; this
+-- no-op update re-fires it so seeded people are findable via full-text search.
+update public.profiles set full_name = full_name;
+
 -- ----------------------------------------------------------------------------
 -- Schools
 -- ----------------------------------------------------------------------------
