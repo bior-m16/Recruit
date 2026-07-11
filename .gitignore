@@ -13,3 +13,5 @@ backend/uploads/
 backend/.env
 frontend/.env
 *.log
+
+supabase/.temp/
