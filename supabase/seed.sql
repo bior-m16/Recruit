@@ -21,7 +21,7 @@ begin;
 -- disabled for the duration of this block to avoid a duplicate-insert
 -- conflict on public.profiles.id.
 -- ----------------------------------------------------------------------------
-alter table auth.users disable trigger on_auth_user_created;
+set session_replication_role = replica;
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -60,7 +60,7 @@ values
   ('20000000-0000-0000-0000-000000000012', 'priya@recruit.app', 'platform_admin', 'Priya Sharma', 'Trust & Safety @ Recruit', 'Keeping the platform healthy.', 'Remote', 'active', 'free', null),
   ('20000000-0000-0000-0000-000000000013', 'system@recruit.app', 'platform_admin', 'Recruit System', 'Automated moderation actor', 'System account for automated moderation actions. Not a human.', 'Cloud', 'active', 'free', null);
 
-alter table auth.users enable trigger on_auth_user_created;
+set session_replication_role = default;
 
 -- ----------------------------------------------------------------------------
 -- Schools
