@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     saved_search_alert_interval_seconds: int = 300
     premium_digest_min_gap_seconds: int = 300      # "real-time" tier
     free_digest_min_gap_seconds: int = 7 * 24 * 3600  # weekly tier
+    # "Event starts in 1 hour" reminders: how often the loop wakes, and how
+    # far ahead of start_time attendees are reminded.
+    event_reminder_interval_seconds: int = 60
+    event_reminder_lead_seconds: int = 3600
 
     background_jobs_enabled: bool = True
     # Dev conveniences: /api/dev/* routes and email-verification tokens in
