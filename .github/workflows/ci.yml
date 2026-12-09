@@ -31,6 +31,9 @@ jobs:
       # talks to Postgres via `sudo -u postgres psql`.
       - name: Start PostgreSQL
         run: |
+          # setup_db.sh runs psql as the postgres user, which must be able to
+          # read the repo's .sql files; the runner's home dir is mode 750.
+          chmod o+x "$HOME"
           sudo systemctl start postgresql.service
           until pg_isready -h 127.0.0.1 -p 5432; do sleep 1; done
 
