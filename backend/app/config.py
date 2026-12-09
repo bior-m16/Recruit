@@ -40,6 +40,22 @@ class Settings(BaseSettings):
         "Recruit <onboarding@resend.dev>",
         validation_alias=AliasChoices("EMAIL_FROM", "RECRUIT_EMAIL_FROM"))
 
+    # Stripe (Premium checkout). Leave the secret key empty to disable
+    # checkout entirely (the Upgrade screen then says payments aren't set up,
+    # and a platform admin can still flip plans by hand). Use sk_test_... keys
+    # until you're ready to take real money. Plain STRIPE_* names work too.
+    stripe_secret_key: str = Field(
+        "", validation_alias=AliasChoices("STRIPE_SECRET_KEY", "RECRUIT_STRIPE_SECRET_KEY"))
+    # Signing secret of the webhook endpoint (whsec_...): from the Stripe
+    # dashboard, or printed by `stripe listen` when testing locally.
+    stripe_webhook_secret: str = Field(
+        "", validation_alias=AliasChoices("STRIPE_WEBHOOK_SECRET", "RECRUIT_STRIPE_WEBHOOK_SECRET"))
+    # Recurring Price ids (price_...) for each plan.
+    stripe_price_candidate: str = Field(
+        "", validation_alias=AliasChoices("STRIPE_PRICE_CANDIDATE", "RECRUIT_STRIPE_PRICE_CANDIDATE"))
+    stripe_price_employer: str = Field(
+        "", validation_alias=AliasChoices("STRIPE_PRICE_EMPLOYER", "RECRUIT_STRIPE_PRICE_EMPLOYER"))
+
     # Monetization knobs (see MONETIZATION docs)
     trial_days: int = 3
     free_applications_per_month: int = 10
