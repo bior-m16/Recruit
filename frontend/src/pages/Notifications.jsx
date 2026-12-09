@@ -18,6 +18,12 @@ const RENDERERS = {
     null, '/employer'],
   moderation_decision: (p) => ['🛡️ ' + (p.message || 'A moderation decision was made about your content'), null, null],
   post_comment: (p) => [`💬 ${p.commenter} commented on your post`, null, p.post_id ? `/posts/${p.post_id}` : null],
+  interview_slots_offered: (p) => [`🗓️ ${p.company_name || 'A company'} offered interview times for ${p.job_title}`, 'Pick the one that suits you', '/applications'],
+  interview_booked: (p) => [`✅ ${p.candidate_name} booked an interview for ${p.job_title}`,
+    p.starts_at ? new Date(p.starts_at).toLocaleString() : null, '/employer'],
+  interview_cancelled: (p) => [
+    p.by === 'candidate' ? `↩️ ${p.candidate_name} cancelled their interview for ${p.job_title}` : `⚠️ Your interview for ${p.job_title} was cancelled`,
+    p.by === 'candidate' ? 'The time is open again' : 'Check for other times', p.by === 'candidate' ? '/employer' : '/applications'],
   event_reminder: (p) => [`📅 Reminder: ${p.title}`, null, '/events'],
 };
 

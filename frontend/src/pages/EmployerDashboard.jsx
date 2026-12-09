@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import {
   Avatar, EMPLOYMENT_LABELS, Empty, Modal, Spinner, timeAgo, useFetch, useToast,
 } from '../components.jsx';
+import { InterviewScheduler } from './Interviews.jsx';
 
 const STAGES = ['applied', 'under_review', 'interviewing', 'offer', 'rejected'];
 const STAGE_LABELS = {
@@ -217,6 +218,8 @@ function ApplicantDrawer({ applicationId, onClose, onChanged }) {
         </div>
         {app.status === 'withdrawn' && <p className="form-hint">Candidate withdrew — stage locked.</p>}
       </div>
+
+      <InterviewScheduler applicationId={applicationId} status={app.status} />
 
       {app.cover_note && (<><h3>Cover note</h3><p style={{ whiteSpace: 'pre-wrap' }}>{app.cover_note}</p></>)}
       {app.answers?.length > 0 && (
