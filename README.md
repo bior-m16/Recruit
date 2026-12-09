@@ -66,6 +66,8 @@ All backend settings live in `backend/app/config.py` and are overridable via env
 | `RECRUIT_DEV_MODE` | `false` | `true` exposes email-verification tokens + `/api/dev/outbox`; set it for local dev, never in production |
 | `RESEND_API_KEY` | *(empty)* | Real email delivery via Resend; empty = outbox-only (admin-readable at `/api/admin/outbox`) |
 | `EMAIL_FROM` | `Recruit <onboarding@resend.dev>` | Sender address (must be Resend-verified for real recipients) |
+| `ANTHROPIC_API_KEY` | *(empty)* | Runs the ✨ assistant on Claude with tool access; empty = built-in rules assistant |
+| `RECRUIT_ASSISTANT_MODEL` / `RECRUIT_ASSISTANT_EFFORT` | `claude-opus-5-5` / `low` | Claude model and effort level for the assistant |
 | `RECRUIT_BACKGROUND_JOBS_ENABLED` | `true` | Digest + saved-search alert loops |
 
 ## Architecture
@@ -134,9 +136,11 @@ Posters are only notified after a human decision.
 
 **AI recommendations:** v1 is a transparent weighted scorer (skills overlap, desired-role
 keywords vs title, location/remote fit, employment type, industry, salary, behavioral history,
-recency) cached in `job_recommendations`. The assistant chat is rules-based intent routing over
-the same data (job search with parsed filters, application status, profile advice, events,
-premium info). Digest loops send near-real-time match alerts to premium users and weekly ones to
+recency) cached in `job_recommendations`. The assistant chat runs on Claude when
+`ANTHROPIC_API_KEY` is set: a tool-calling loop (`recommendation_service/llm.py`) over the same
+data (job search with filters, recommendations, application status, profile advice, events,
+premium info), every tool scoped server-side to the signed-in user. Without a key, or if the
+Claude call fails, it falls back to the rules-based intent router in `assistant.py`. Digest loops send near-real-time match alerts to premium users and weekly ones to
 free users, plus saved-search alerts — all through the notification/email pipeline.
 
 ## Deliberate v1 simplifications

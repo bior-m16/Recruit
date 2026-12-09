@@ -40,6 +40,18 @@ class Settings(BaseSettings):
         "Recruit <onboarding@resend.dev>",
         validation_alias=AliasChoices("EMAIL_FROM", "RECRUIT_EMAIL_FROM"))
 
+    # AI assistant ("Recruit AI"). With an Anthropic API key set, the chat
+    # assistant runs on Claude with tool access to jobs/applications/profile
+    # data; without one it uses the built-in rules router. Accepts plain
+    # ANTHROPIC_API_KEY as well as the RECRUIT_-prefixed name.
+    anthropic_api_key: str = Field(
+        "", validation_alias=AliasChoices("ANTHROPIC_API_KEY", "RECRUIT_ANTHROPIC_API_KEY"))
+    assistant_model: str = "claude-opus-5-5"
+    # low | medium | high | xhigh | max. "low" keeps chat replies quick/cheap.
+    assistant_effort: str = "low"
+    assistant_max_tool_rounds: int = 5
+    assistant_timeout_seconds: float = 45.0
+
     # Monetization knobs (see MONETIZATION docs)
     trial_days: int = 3
     free_applications_per_month: int = 10
