@@ -4,6 +4,8 @@ import { post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Avatar, payRange } from '../components.jsx';
 
+const HISTORY_TURNS = 10;
+
 // Persistent AI assistant surface: floating dock available on every page.
 export default function AssistantDock() {
   const { me } = useAuth();
@@ -27,10 +29,17 @@ export default function AssistantDock() {
     const message = (text ?? input).trim();
     if (!message || busy) return;
     setInput('');
+    // Last few turns give the assistant context for follow-ups ("only the remote ones").
+    const history = messages.slice(-HISTORY_TURNS).map((m) => ({
+      role: m.from === 'me' ? 'user' : 'assistant',
+      content: (m.text + (m.jobs?.length
+        ? `\n[Job cards shown: ${m.jobs.map((j) => `${j.title} at ${j.company_name}`).join('; ')}]`
+        : '')).slice(0, 4000),
+    }));
     setMessages((m) => [...m, { from: 'me', text: message }]);
     setBusy(true);
     try {
-      const res = await post('/api/recommendations/assistant/chat', { message });
+      const res = await post('/api/recommendations/assistant/chat', { message, history });
       setMessages((m) => [...m, { from: 'ai', text: res.reply, jobs: res.jobs, suggestions: res.suggestions }]);
     } catch (e) {
       setMessages((m) => [...m, { from: 'ai', text: `Sorry — ${e.message}` }]);

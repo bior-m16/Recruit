@@ -17,6 +17,9 @@ os.environ["RECRUIT_DEV_MODE"] = "true"
 # Ensure a developer's real key in backend/.env can't make tests send email.
 os.environ["RESEND_API_KEY"] = ""
 os.environ["RECRUIT_RESEND_API_KEY"] = ""
+# ...and that a real Anthropic key can't make tests call Claude.
+os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["RECRUIT_ANTHROPIC_API_KEY"] = ""
 
 
 @pytest.fixture(scope="session", autouse=True)
