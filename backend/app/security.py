@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -43,6 +44,12 @@ def create_refresh_token(user_id: str) -> str:
 
 def decode_token(token: str, expected_type: str) -> str | None:
     """Returns the user id, or None if invalid/expired/wrong type."""
+    payload = decode_token_payload(token, expected_type)
+    return payload.get("sub") if payload else None
+
+
+def decode_token_payload(token: str, expected_type: str) -> dict | None:
+    """Like decode_token, but returns the full claims (sub, iat, exp)."""
     s = get_settings()
     try:
         payload = jwt.decode(token, s.jwt_secret, algorithms=[s.jwt_algorithm])
@@ -50,8 +57,15 @@ def decode_token(token: str, expected_type: str) -> str | None:
         return None
     if payload.get("type") != expected_type:
         return None
-    return payload.get("sub")
+    return payload
 
 
 def generate_email_token() -> str:
     return secrets.token_urlsafe(32)
+
+
+def hash_reset_token(token: str) -> str:
+    """Password-reset tokens are stored hashed, so a database leak can't be
+    turned into account takeovers. Tokens are 256-bit random, so a plain
+    SHA-256 (no salt / slow hash) is sufficient."""
+    return hashlib.sha256(token.encode()).hexdigest()
