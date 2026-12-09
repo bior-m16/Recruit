@@ -9,7 +9,7 @@ from . import db
 from .config import get_settings
 from .routers import (
     admin, applications, auth, billing, companies, connections, dev, events,
-    jobs, messaging, notifications_router, posts, profiles, recommendations,
+    interviews, jobs, messaging, notifications_router, posts, profiles, recommendations,
     reports, school_admin, search, uploads,
 )
 from .services.recommendation_service import digests
@@ -74,6 +74,7 @@ app.include_router(profiles.router)
 app.include_router(companies.router)
 app.include_router(jobs.router)
 app.include_router(applications.router)
+app.include_router(interviews.router)
 app.include_router(posts.router)
 app.include_router(connections.router)
 app.include_router(messaging.router)
