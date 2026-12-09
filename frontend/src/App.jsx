@@ -8,6 +8,8 @@ import Layout from './Layout.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import Feed from './pages/Feed.jsx';
 import PostDetail from './pages/PostDetail.jsx';
 import Jobs from './pages/Jobs.jsx';
@@ -64,6 +66,8 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route path="/" element={<Protected><Feed /></Protected>} />
         <Route path="/posts/:id" element={<Protected><PostDetail /></Protected>} />

@@ -63,8 +63,9 @@ All backend settings live in `backend/app/config.py` and are overridable via env
 | `RECRUIT_FREE_APPLICATIONS_PER_MONTH` | 10 | Free-tier cap |
 | `RECRUIT_FREE_SAVED_SEARCHES` | 3 | Free-tier cap |
 | `RECRUIT_FREE_ACTIVE_JOB_POSTINGS` | 2 | Free-tier cap per company |
-| `RECRUIT_DEV_MODE` | `false` | `true` exposes email-verification tokens + `/api/dev/outbox`; set it for local dev, never in production |
+| `RECRUIT_DEV_MODE` | `false` | `true` exposes email-verification and password-reset tokens + `/api/dev/outbox`; set it for local dev, never in production |
 | `RESEND_API_KEY` | *(empty)* | Real email delivery via Resend; empty = outbox-only (admin-readable at `/api/admin/outbox`) |
+| `RECRUIT_PASSWORD_RESET_MINUTES` | `60` | How long a forgot-password link stays valid |
 | `EMAIL_FROM` | `Recruit <onboarding@resend.dev>` | Sender address (must be Resend-verified for real recipients) |
 | `RECRUIT_BACKGROUND_JOBS_ENABLED` | `true` | Digest + saved-search alert loops |
 
