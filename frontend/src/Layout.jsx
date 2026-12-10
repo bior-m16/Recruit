@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { get } from './api.js';
 import { useAuth } from './auth.jsx';
-import { Avatar, Logo, useDebounced } from './components.jsx';
+import {
+  Bell, Briefcase, CalendarDays, ChevronDown, ClipboardList, GraduationCap, House, LogOut, MessageCircle,
+  Monitor, Moon, Search, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users,
+} from 'lucide-react';
+import { Avatar, Logo, useDebounced, useTheme } from './components.jsx';
 import { useWs } from './ws.jsx';
 import AssistantDock from './pages/AssistantDock.jsx';
 
@@ -26,20 +30,39 @@ function GlobalSearch() {
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
 
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && !document.activeElement?.isContentEditable) {
+        e.preventDefault(); inputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const go = (path) => { setOpen(false); setQ(''); navigate(path); };
   const hasAny = results && ['people', 'companies', 'jobs', 'schools'].some((k) => results[k]?.length);
 
   return (
-    <div className="search-box" ref={boxRef}>
+    <div className="search-box" ref={boxRef} role="search">
+      <Search size={16} className="search-icon" aria-hidden="true" />
       <input
+        ref={inputRef} type="search"
         className="input" placeholder="Search jobs, people, companies…" value={q}
-        aria-label="Global search"
+        aria-label="Global search" aria-expanded={open && !!q.trim()} aria-controls="global-search-results"
+        autoComplete="off"
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) go(`/search?q=${encodeURIComponent(q)}`); }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && q.trim()) go(`/search?q=${encodeURIComponent(q)}`);
+          if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
+        }}
       />
+      <kbd className="search-kbd" aria-hidden="true">/</kbd>
       {open && q.trim() && (
-        <div className="search-dropdown">
+        <div className="search-dropdown" id="global-search-results">
           {!hasAny && <div className="empty" style={{ padding: 14 }}>No matches yet…</div>}
           {results?.jobs?.length > 0 && <div className="search-section">Jobs</div>}
           {results?.jobs?.map((j) => (
@@ -81,17 +104,91 @@ function TrialBanner() {
   const days = Math.max(1, Math.ceil(me.trial_seconds_left / 86400));
   return (
     <div className="trial-banner">
-      🎉 Full Premium access — {days} day{days > 1 ? 's' : ''} left in your free trial.{' '}
+      <Sparkles size={14} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />
+      Full Premium access — {days} day{days > 1 ? 's' : ''} left in your free trial.{' '}
       <Link to="/upgrade">See what Premium keeps unlocked →</Link>
     </div>
   );
 }
 
-export default function Layout({ children }) {
+const THEME_OPTIONS = [
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+  { value: 'system', label: 'Auto', Icon: Monitor },
+];
+
+function UserMenu() {
   const { me, logout } = useAuth();
-  const { unread } = useWs();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useTheme();
+  const ref = useRef(null);
+  const triggerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onClick = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = [...ref.current.querySelectorAll('[role="menuitem"]')];
+        const i = items.indexOf(document.activeElement);
+        const next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+        e.preventDefault(); items[next]?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  const go = (path) => { setOpen(false); navigate(path); };
+
+  return (
+    <div className="user-menu" ref={ref}>
+      <button ref={triggerRef} className="user-trigger" onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu" aria-expanded={open} aria-label="Account menu">
+        <Avatar name={me?.full_name} src={me?.avatar_url} size="sm" />
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="menu" role="menu" aria-label="Account">
+          <div className="menu-header">
+            <Avatar name={me?.full_name} src={me?.avatar_url} />
+            <div className="stack" style={{ gap: 0 }}>
+              <span className="strong">{me?.full_name}</span>
+              <span className="muted small">{me?.email}</span>
+            </div>
+          </div>
+          <div className="menu-sep" />
+          <button role="menuitem" className="menu-item" onClick={() => go(`/profile/${me.id}`)}><UserRound size={16} aria-hidden="true" />View profile</button>
+          <button role="menuitem" className="menu-item" onClick={() => go('/settings')}><Settings size={16} aria-hidden="true" />Settings</button>
+          <button role="menuitem" className="menu-item" onClick={() => go('/upgrade')}>
+            <Sparkles size={16} aria-hidden="true" />
+            {me?.effective_tier === 'premium' ? 'Subscription' : 'Upgrade to Premium'}
+          </button>
+          <div className="menu-sep" />
+          <div className="menu-label" id="theme-label">Theme</div>
+          <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
+            {THEME_OPTIONS.map(({ value, label, Icon }) => (
+              <button key={value} role="radio" aria-checked={theme === value} onClick={() => setTheme(value)}>
+                <Icon size={14} aria-hidden="true" />{label}
+              </button>
+            ))}
+          </div>
+          <div className="menu-sep" />
+          <button role="menuitem" className="menu-item" onClick={() => { setOpen(false); logout(); navigate('/login'); }}>
+            <LogOut size={16} aria-hidden="true" />Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Layout({ children }) {
+  const { me } = useAuth();
+  const { unread } = useWs();
   const [notifCount, setNotifCount] = useState(0);
 
   useEffect(() => {
@@ -101,54 +198,40 @@ export default function Layout({ children }) {
   const totalNotif = notifCount + unread.notifications;
 
   const links = [
-    { to: '/', icon: '🏠', label: 'Home' },
-    { to: '/jobs', icon: '💼', label: 'Jobs' },
-    { to: '/network', icon: '👥', label: 'Network' },
-    { to: '/messages', icon: '💬', label: 'Messages', badge: unread.messages },
-    { to: '/events', icon: '📅', label: 'Events' },
-    { to: '/notifications', icon: '🔔', label: 'Alerts', badge: totalNotif },
+    { to: '/', Icon: House, label: 'Home' },
+    { to: '/jobs', Icon: Briefcase, label: 'Jobs' },
+    { to: '/network', Icon: Users, label: 'Network' },
+    { to: '/messages', Icon: MessageCircle, label: 'Messages', badge: unread.messages },
+    { to: '/events', Icon: CalendarDays, label: 'Events' },
+    { to: '/notifications', Icon: Bell, label: 'Alerts', badge: totalNotif },
   ];
-  if (me?.role === 'employer') links.splice(2, 0, { to: '/employer', icon: '📋', label: 'Hiring' });
-  if (me?.role === 'school_admin') links.splice(2, 0, { to: '/school', icon: '🎓', label: 'School' });
-  if (me?.role === 'platform_admin') links.push({ to: '/admin', icon: '🛡️', label: 'Admin' });
+  if (me?.role === 'employer') links.splice(2, 0, { to: '/employer', Icon: ClipboardList, label: 'Hiring' });
+  if (me?.role === 'school_admin') links.splice(2, 0, { to: '/school', Icon: GraduationCap, label: 'School' });
+  if (me?.role === 'platform_admin') links.push({ to: '/admin', Icon: ShieldCheck, label: 'Admin' });
 
   return (
     <div className="app-shell">
+      <a href="#main" className="skip-link">Skip to content</a>
       <TrialBanner />
       <header className="topnav">
         <div className="container topnav-inner">
-          <Logo withWord={window.innerWidth > 560} />
+          <Logo />
           <GlobalSearch />
           <nav className="nav-links" aria-label="Primary">
-            {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.to === '/'}
+            {links.map(({ to, Icon, label, badge }) => (
+              <NavLink key={to} to={to} end={to === '/'}
+                aria-label={badge > 0 ? `${label}, ${badge} unread` : label}
                 className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                <span className="icon" aria-hidden="true">{l.icon}</span>
-                <span className="label">{l.label}</span>
-                {l.badge > 0 && <span className="nav-badge">{l.badge > 9 ? '9+' : l.badge}</span>}
+                <span className="icon" aria-hidden="true"><Icon size={20} strokeWidth={1.9} /></span>
+                <span className="label" aria-hidden="true">{label}</span>
+                {badge > 0 && <span className="nav-badge" aria-hidden="true">{badge > 9 ? '9+' : badge}</span>}
               </NavLink>
             ))}
-            <div style={{ position: 'relative' }}>
-              <button className="nav-link" onClick={() => setMenuOpen((o) => !o)}
-                aria-haspopup="menu" aria-expanded={menuOpen}>
-                <Avatar name={me?.full_name} src={me?.avatar_url} size="sm" />
-                <span className="label">Me ▾</span>
-              </button>
-              {menuOpen && (
-                <div className="search-dropdown" style={{ width: 200, right: 0, left: 'auto' }} role="menu">
-                  <button className="search-item" onClick={() => { setMenuOpen(false); navigate(`/profile/${me.id}`); }}>View profile</button>
-                  <button className="search-item" onClick={() => { setMenuOpen(false); navigate('/settings'); }}>Settings</button>
-                  <button className="search-item" onClick={() => { setMenuOpen(false); navigate('/upgrade'); }}>
-                    {me?.effective_tier === 'premium' ? 'Subscription' : '⭐ Upgrade to Premium'}
-                  </button>
-                  <button className="search-item" onClick={() => { logout(); navigate('/login'); }}>Sign out</button>
-                </div>
-              )}
-            </div>
           </nav>
+          <UserMenu />
         </div>
       </header>
-      <main className="container page" style={{ flex: 1 }}>{children}</main>
+      <main id="main" tabIndex={-1} className="container page" style={{ flex: 1 }}>{children}</main>
       <AssistantDock />
     </div>
   );

@@ -1,3 +1,4 @@
+import { Flag, Heart, Lock, MessageCircle, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { del, get, post } from '../api.js';
@@ -46,7 +47,7 @@ export function PostCard({ post: p, onChanged, detail = false }) {
           <span className="muted small">
             {p.company_id ? `via ${p.author_name} · ` : (p.author_headline ? `${p.author_headline} · ` : '')}
             {timeAgo(p.created_at)}
-            {p.visibility === 'connections' && ' · 🔒 connections'}
+            {p.visibility === 'connections' && <> · <Lock size={11} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-1px' }} /> connections</>}
           </span>
         </div>
         {p.visibility_status === 'limited_reach' && me?.id === p.author_id && (
@@ -57,12 +58,14 @@ export function PostCard({ post: p, onChanged, detail = false }) {
       <div className="row between">
         <div className="btn-row">
           <button className="btn ghost sm" onClick={toggleLike} aria-pressed={liked}>
-            {liked ? '❤️' : '🤍'} {likes}
+            <Heart size={15} aria-hidden="true" fill={liked ? 'currentColor' : 'none'} style={liked ? { color: 'var(--color-primary)' } : undefined} />
+            {likes}<span className="sr-only"> likes</span>
           </button>
           <button className="btn ghost sm" onClick={() => navigate(`/posts/${p.id}`)}>
-            💬 {p.comment_count}
+            <MessageCircle size={15} aria-hidden="true" />
+            {p.comment_count}<span className="sr-only"> comments</span>
           </button>
-          <button className="btn ghost sm" onClick={share}>↗ Share</button>
+          <button className="btn ghost sm" onClick={share}><Share2 size={15} aria-hidden="true" />Share</button>
         </div>
         <div className="btn-row">
           {me?.id === p.author_id && (
@@ -70,7 +73,7 @@ export function PostCard({ post: p, onChanged, detail = false }) {
               if (window.confirm('Delete this post?')) { await del(`/api/posts/${p.id}`); onChanged?.(); }
             }}>Delete</button>
           )}
-          {me?.id !== p.author_id && <button className="btn ghost sm" onClick={report}>⚑</button>}
+          {me?.id !== p.author_id && <button className="btn ghost sm icon-only" onClick={report} aria-label="Report post" title="Report post"><Flag size={14} aria-hidden="true" /></button>}
         </div>
       </div>
       {detail && p.comments && (
