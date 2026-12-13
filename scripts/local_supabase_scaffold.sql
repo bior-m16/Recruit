@@ -42,6 +42,7 @@ create table if not exists auth.users (
   is_super_admin boolean default false,
   confirmation_token varchar(255) default '',
   recovery_token varchar(255) default '',
+  recovery_sent_at timestamptz,
   email_change_token_new varchar(255) default '',
   email_change varchar(255) default ''
 );

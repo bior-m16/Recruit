@@ -8,8 +8,8 @@ from ..config import get_settings
 from ..deps import get_current_user
 from ..rate_limit import rate_limit
 from ..security import (
-    create_access_token, create_refresh_token, decode_token,
-    generate_email_token, hash_password, verify_password,
+    create_access_token, create_refresh_token, decode_token_payload,
+    generate_email_token, hash_password, hash_reset_token, verify_password,
 )
 from ..services import emails
 
@@ -34,6 +34,15 @@ class RefreshIn(BaseModel):
 
 class VerifyIn(BaseModel):
     token: str
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=1, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
 
 
 @router.post("/signup", dependencies=[Depends(rate_limit("signup", 10, 3600))])
@@ -115,11 +124,84 @@ async def login(body: LoginIn):
     }
 
 
+@router.post("/forgot-password", dependencies=[Depends(rate_limit("forgot_password", 5, 900))])
+async def forgot_password(body: ForgotPasswordIn):
+    """Emails a single-use reset link. Always answers the same way, whether
+    or not the email has an account, so it can't be used to probe for users."""
+    s = get_settings()
+    token = generate_email_token()
+    user_id = await db.fetchval(
+        """update auth.users set recovery_token = $2, recovery_sent_at = now()
+           where lower(email) = lower($1)
+           returning id""",
+        body.email, hash_reset_token(token),
+    )
+    resp = {"message": "If an account exists for that email, we've sent a link to reset your password"}
+    if user_id is None:
+        return resp
+
+    reset_url = f"{s.primary_frontend_origin}/reset-password?token={token}"
+    await emails.send(
+        body.email, "Reset your Recruit password",
+        "Someone (hopefully you) asked to reset the password for your Recruit account.\n\n"
+        f"Choose a new password here: {reset_url}\n\n"
+        f"This link expires in {s.password_reset_minutes} minutes and can only be used once. "
+        "If you didn't ask for this, you can ignore this email and your password won't change.",
+        category="password_reset")
+    if s.dev_mode:
+        resp["dev_reset_token"] = token  # surfaced in dev only
+    return resp
+
+
+@router.post("/reset-password", dependencies=[Depends(rate_limit("reset_password", 20, 900))])
+async def reset_password(body: ResetPasswordIn):
+    s = get_settings()
+    changed_at = int(datetime.now(timezone.utc).timestamp())
+    # Consumes the token atomically: only one request can win it. Following
+    # the link also proves the user owns the inbox, so an unverified account
+    # becomes verified. password_changed_at lets /refresh reject sessions
+    # issued before the reset (e.g. an attacker's).
+    row = await db.fetchrow(
+        """update auth.users
+           set encrypted_password = $2,
+               recovery_token = '',
+               recovery_sent_at = null,
+               email_confirmed_at = coalesce(email_confirmed_at, now()),
+               confirmation_token = '',
+               raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+                                   || jsonb_build_object('password_changed_at', $3::bigint),
+               updated_at = now()
+           where recovery_token = $1 and recovery_token <> ''
+             and recovery_sent_at > now() - make_interval(mins => $4)
+           returning id, email""",
+        hash_reset_token(body.token), hash_password(body.password), changed_at,
+        s.password_reset_minutes,
+    )
+    if row is None:
+        raise HTTPException(400, "This reset link is invalid or has expired. Request a new one.")
+    await emails.send(
+        row["email"], "Your Recruit password was changed",
+        "The password for your Recruit account was just changed and you've been signed out "
+        "everywhere else. If this wasn't you, reset your password again right away and "
+        "contact support.",
+        category="security")
+    return {"reset": True}
+
+
 @router.post("/refresh")
 async def refresh(body: RefreshIn):
-    user_id = decode_token(body.refresh_token, "refresh")
-    if user_id is None:
+    claims = decode_token_payload(body.refresh_token, "refresh")
+    if claims is None or not claims.get("sub"):
         raise HTTPException(401, "Invalid or expired refresh token")
+    user_id = claims["sub"]
+    changed_at = await db.fetchval(
+        "select (raw_app_meta_data->>'password_changed_at')::bigint from auth.users where id = $1",
+        user_id,
+    )
+    # iat has 1-second resolution, so a token minted in the same second as the
+    # reset is treated as pre-reset (fails safe: worst case, sign in again).
+    if changed_at is not None and int(claims.get("iat", 0)) <= changed_at:
+        raise HTTPException(401, "Session ended because the password was changed")
     exists = await db.fetchval(
         "select 1 from public.profiles where id = $1 and account_status = 'active'", user_id
     )
