@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -9,8 +11,16 @@ from ..services import recommendation_service
 router = APIRouter(prefix="/api/recommendations", tags=["recommendations"])
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    # Recent turns of this chat (oldest first) so the Claude-backed assistant
+    # can follow up on earlier answers. Ignored by the rules fallback.
+    history: list[ChatTurn] = Field(default_factory=list, max_length=12)
 
 
 @router.get("")
@@ -41,4 +51,5 @@ async def dismiss(job_id: str, user: dict = Depends(require_candidate)):
 
 @router.post("/assistant/chat", dependencies=[Depends(rate_limit("assistant", 60, 3600))])
 async def assistant_chat(body: ChatIn, user: dict = Depends(get_current_user)):
-    return await recommendation_service.answer(user, body.message)
+    history = [t.model_dump() for t in body.history]
+    return await recommendation_service.answer(user, body.message, history)
