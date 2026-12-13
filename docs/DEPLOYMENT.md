@@ -108,6 +108,33 @@ implemented and switch automatically:
 The admin outbox route works in both modes and shows per-email delivery status — useful for
 debugging Resend issues too.
 
+## 4b. Payments (Stripe)
+
+Premium is sold through Stripe Checkout (subscriptions). Job seekers buy for themselves;
+employers buy per company (company owners only). Without keys the Upgrade screen says
+payments aren't set up and admins can still switch plans by hand.
+
+1. In the Stripe dashboard (stay in **test mode** until launch), create a "Premium" product
+   with two recurring prices: one for job seekers, one for employers.
+2. Set on Railway: `STRIPE_SECRET_KEY` (`sk_test_...`), `STRIPE_PRICE_CANDIDATE`,
+   `STRIPE_PRICE_EMPLOYER` (`price_...`).
+3. Developers → Webhooks → add endpoint `https://<railway-backend>/api/billing/webhook`,
+   events `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`. Put its signing secret
+   in `STRIPE_WEBHOOK_SECRET`.
+4. Settings → Billing → Customer portal: activate it (powers "Manage billing": card
+   changes, invoices, cancel).
+5. Test: upgrade with card `4242 4242 4242 4242`, confirm the plan flips to Premium, then
+   cancel from Manage billing and confirm it drops back.
+
+Locally: `stripe listen --forward-to localhost:8000/api/billing/webhook` prints a `whsec_`
+to use as `STRIPE_WEBHOOK_SECRET`.
+
+Plan state: the webhook maps Stripe's subscription status onto `subscription_status`
+(active/trialing → `active`, past_due/unpaid → `past_due`, canceled → `canceled`); only
+`active` (or an unexpired in-app trial) gets Premium. The success page also confirms the
+session directly, so the plan switches even if the webhook is a few seconds behind.
+
 ## 5. Production configuration summary
 
 | Setting | Local dev | Production |
@@ -117,6 +144,7 @@ debugging Resend issues too.
 | `RECRUIT_JWT_SECRET` | dev default OK (dev mode) | strong random value (enforced) |
 | `RECRUIT_DEV_MODE` | `true` | unset / `false` |
 | `VITE_API_BASE` (frontend) | unset (Vite proxy) | Railway backend URL |
+| `STRIPE_SECRET_KEY` etc. | unset, or test keys | test keys for beta, live keys at launch |
 
 ## 6. Pre-launch checklist
 
@@ -132,6 +160,7 @@ debugging Resend issues too.
 - [ ] Your own account promoted to `platform_admin`; admin dashboard reachable
 - [ ] Signup page shows the beta data-use disclosure with your correct contact email
       (`BETA_CONTACT_EMAIL` in `frontend/src/pages/Signup.jsx`)
+- [ ] Stripe keys, price ids and webhook secret set; one test-card upgrade flips the plan
 - [ ] Send yourself a signup email end-to-end (Resend) or fetch the link from
       `/api/admin/outbox` and verify an account
 
