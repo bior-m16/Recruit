@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { AuthProvider } from './auth.jsx';
 import { ToastProvider } from './components.jsx';
 import { WsProvider } from './ws.jsx';
+import '@fontsource-variable/inter';
 import './styles.css';
 
 createRoot(document.getElementById('root')).render(
