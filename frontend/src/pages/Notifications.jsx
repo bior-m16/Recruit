@@ -22,6 +22,12 @@ const RENDERERS = {
     `📅 Reminder: ${p.title}`,
     p.minutes_until_start ? `Starts in about ${p.minutes_until_start} min` : null,
     p.event_id ? `/events/${p.event_id}` : '/events'],
+  interview_slots_offered: (p) => [`🗓️ ${p.company_name || 'A company'} offered interview times for ${p.job_title}`, 'Pick the one that suits you', '/applications'],
+  interview_booked: (p) => [`✅ ${p.candidate_name} booked an interview for ${p.job_title}`,
+    p.starts_at ? new Date(p.starts_at).toLocaleString() : null, '/employer'],
+  interview_cancelled: (p) => [
+    p.by === 'candidate' ? `↩️ ${p.candidate_name} cancelled their interview for ${p.job_title}` : `⚠️ Your interview for ${p.job_title} was cancelled`,
+    p.by === 'candidate' ? 'The time is open again' : 'Check for other times', p.by === 'candidate' ? '/employer' : '/applications'],
 };
 
 export default function Notifications() {

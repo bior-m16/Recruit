@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { get, post } from '../api.js';
 import { Avatar, Empty, Spinner, timeAgo, useFetch, useToast } from '../components.jsx';
+import { InterviewPicker } from './Interviews.jsx';
 
 const STATUS_META = {
   applied: ['Applied', 'blue'],
@@ -43,6 +44,7 @@ export default function Applications() {
                 {a.status_updated_at !== a.applied_at && ` · updated ${timeAgo(a.status_updated_at)}`}
               </span>
               {a.job_status !== 'open' && <span className="muted small">Posting is now {a.job_status}</span>}
+              {a.status === 'interviewing' && <InterviewPicker applicationId={a.id} />}
             </div>
             <div className="stack" style={{ alignItems: 'flex-end' }}>
               <span className={`badge ${color}`}>{label}</span>

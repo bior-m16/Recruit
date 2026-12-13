@@ -48,3 +48,13 @@ async def login(client: httpx.AsyncClient, email: str, password: str = SEED_PASS
     assert r.status_code == 200, r.text
     token = r.json()["access_token"]
     return {"authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    """The login limiter is in-process and shared by every test, so a growing
+    suite would trip it. Start each test with a clean slate."""
+    from app.rate_limit import _limiter
+
+    _limiter._hits.clear()
+    yield
