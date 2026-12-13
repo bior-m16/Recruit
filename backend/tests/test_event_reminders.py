@@ -9,7 +9,8 @@ NIMBUS = "30000000-0000-0000-0000-000000000001"
 GRACE = "20000000-0000-0000-0000-000000000007"   # Nimbus recruiter (host)
 GOING = "20000000-0000-0000-0000-000000000001"
 INTERESTED = "20000000-0000-0000-0000-000000000002"
-NOT_GOING = "20000000-0000-0000-0000-000000000003"
+# david, not carla: test_account deletes carla earlier in the same session.
+NOT_GOING = "20000000-0000-0000-0000-000000000004"
 
 
 async def _make_event(starts_in: timedelta, rsvps: dict[str, str]) -> str:
