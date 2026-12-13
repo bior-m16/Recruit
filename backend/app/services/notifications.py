@@ -44,6 +44,13 @@ def _email_body(type_: str, payload: dict) -> str:
     if type_ in ("job_digest", "saved_search_alert") and payload.get("jobs"):
         lines += [f"  • {j.get('title')} at {j.get('company', j.get('company_name', ''))}"
                   for j in payload["jobs"]]
+    elif type_ == "event_reminder":
+        mins = payload.get("minutes_until_start")
+        lines.append(f"{payload.get('title')} starts in about {mins} minutes."
+                     if mins else f"{payload.get('title')} is starting soon.")
+        if payload.get("location_or_link"):
+            where = "Join" if payload.get("event_type") == "virtual" else "Where"
+            lines.append(f"{where}: {payload['location_or_link']}")
     elif payload.get("preview"):
         lines.append(f"“{payload['preview']}”")
     elif payload.get("message"):

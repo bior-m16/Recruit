@@ -18,7 +18,10 @@ const RENDERERS = {
     null, '/employer'],
   moderation_decision: (p) => ['🛡️ ' + (p.message || 'A moderation decision was made about your content'), null, null],
   post_comment: (p) => [`💬 ${p.commenter} commented on your post`, null, p.post_id ? `/posts/${p.post_id}` : null],
-  event_reminder: (p) => [`📅 Reminder: ${p.title}`, null, '/events'],
+  event_reminder: (p) => [
+    `📅 Reminder: ${p.title}`,
+    p.minutes_until_start ? `Starts in about ${p.minutes_until_start} min` : null,
+    p.event_id ? `/events/${p.event_id}` : '/events'],
 };
 
 export default function Notifications() {

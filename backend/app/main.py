@@ -12,6 +12,7 @@ from .routers import (
     jobs, messaging, notifications_router, posts, profiles, recommendations,
     reports, school_admin, search, uploads,
 )
+from .services import event_reminders
 from .services.recommendation_service import digests
 
 logging.basicConfig(level=logging.INFO)
@@ -47,6 +48,8 @@ async def lifespan(app: FastAPI):
                                           digests.run_digest_cycle, "job-digests")),
             asyncio.create_task(_periodic(s.saved_search_alert_interval_seconds,
                                           digests.run_saved_search_alerts, "saved-search-alerts")),
+            asyncio.create_task(_periodic(s.event_reminder_interval_seconds,
+                                          event_reminders.run_event_reminder_cycle, "event-reminders")),
         ]
     yield
     for t in tasks:

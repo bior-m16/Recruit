@@ -66,7 +66,7 @@ All backend settings live in `backend/app/config.py` and are overridable via env
 | `RECRUIT_DEV_MODE` | `false` | `true` exposes email-verification tokens + `/api/dev/outbox`; set it for local dev, never in production |
 | `RESEND_API_KEY` | *(empty)* | Real email delivery via Resend; empty = outbox-only (admin-readable at `/api/admin/outbox`) |
 | `EMAIL_FROM` | `Recruit <onboarding@resend.dev>` | Sender address (must be Resend-verified for real recipients) |
-| `RECRUIT_BACKGROUND_JOBS_ENABLED` | `true` | Digest + saved-search alert loops |
+| `RECRUIT_BACKGROUND_JOBS_ENABLED` | `true` | Digest, saved-search alert and event reminder loops |
 
 ## Architecture
 
@@ -157,8 +157,9 @@ Documented per the "tell me what you simplified" rule:
    interface — swap in SES/Resend/Postmark without touching callers.
 6. **Employer verification documents** are a free-text note + optional doc URLs; a real
    document-upload review flow would reuse the existing storage service.
-7. **Event reminders** exist as a notification type; a scheduled "event starts in 1h" job is
-   not wired (the digests loop shows the pattern to copy).
+7. **Event reminders** run as a background loop (`services/event_reminders.py`): attendees who
+   RSVP'd going or interested get an in-app + email reminder about an hour before start
+   (`RECRUIT_EVENT_REMINDER_LEAD_SECONDS`). Rescheduling an event re-arms its reminder.
 8. **Single-process rate limiting / WS fan-out** — in-memory, correct for one worker; move to
    Redis pub/sub + Redis rate-limit store when scaling to multiple workers (interfaces are
    already isolated).
