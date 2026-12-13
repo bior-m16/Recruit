@@ -106,7 +106,7 @@ async def pending_companies(admin: dict = Depends(require_admin)):
                   c.created_at,
                   p.full_name as owner_name, p.email as owner_email
            from public.companies c
-           join public.profiles p on p.id = c.created_by
+           left join public.profiles p on p.id = c.created_by
            where c.verification_status in ('pending', 'unverified')
            order by (c.verification_status = 'pending') desc,
                     c.verification_submitted_at asc nulls last""")
